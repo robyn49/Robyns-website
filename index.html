@@ -10,23 +10,27 @@
   <div id="scene-viewport">
     <main id="scene">
       <!-- The map fills the wide scene, while the interaction layer stays viewport-sized. -->
-      <img id="landing-background" src="images/Background placeholder.png" alt="">
+      <img id="landing-background" src="images/Long background A.png" alt="">
       <div id="map-letters" role="group" aria-label="Letters placed on the map">
-        <a class="map-letter-link" href="letter.html" aria-label="Open letter A">
+        <a class="map-letter-link" href="letter-1.html" data-letter-map="A" aria-label="Open letter A">
           <img src="images/Letter map A.png" alt="">
         </a>
-        <a class="map-letter-link" href="letter.html" aria-label="Open letter B">
+        <a class="map-letter-link" href="letter-1.html" data-letter-map="B" aria-label="Open letter B">
           <img src="images/Letter map B.png" alt="">
         </a>
-        <a class="map-letter-link" href="letter.html" aria-label="Open letter C">
+        <a class="map-letter-link" href="letter-1.html" data-letter-map="C" aria-label="Open letter C">
           <img src="images/Letter map C.png" alt="">
         </a>
-        <a class="map-letter-link" href="letter.html" aria-label="Open letter D">
+        <a class="map-letter-link" href="letter-1.html" data-letter-map="D" aria-label="Open letter D">
           <img src="images/Letter map D.png" alt="">
         </a>
       </div>
       <div id="interactive-area">
         <img id="pbox" src="images/New Pbox rest.png" alt="Pbox character resting">
+        <div id="dialogue-layer" aria-live="polite" hidden>
+          <img id="speech-bubble" src="images/Speech bubble.png" alt="">
+          <p id="dialogue-text"></p>
+        </div>
       </div>
     </main>
   </div>

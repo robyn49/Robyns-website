@@ -4,6 +4,12 @@
   padding: 0;
 }
 
+@font-face {
+  font-family: "floweey-doodle-font";
+  src: url("fonts/FloweeyDoodle.otf") format("opentype");
+  font-display: swap;
+}
+
 html,
 body {
   width: 100%;
@@ -25,11 +31,23 @@ body {
   overflow-x: auto;
   overflow-y: hidden;
   /* The wide scene can be panned horizontally without vertical page movement. */
+  /* Hide the horizontal scrollbar while keeping the viewport scrollable. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#scene-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+#scene-viewport.dialogue-active {
+  overflow: hidden;
+  touch-action: none;
 }
 
 main {
   position: relative;
-  width: max(100vw, calc(100vh * 3.09329268));
+  width: max(100vw, calc(100vh * 7.0975609756));
   height: 100vh;
   /* Keep the map at its wide aspect ratio and place interactions in the center. */
 }
@@ -48,10 +66,14 @@ main {
 
 #map-letters {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 50%;
+  width: calc(100vh * 3.09329268);
+  height: 100%;
+  transform: translateX(-50%);
   z-index: 1;
   pointer-events: none;
-  /* These transparent overlays share the background map's full-size canvas. */
+  /* Center the original-size letter overlays over the wide background. */
 }
 
 .map-letter-link {
@@ -88,6 +110,37 @@ main {
   width: 100%;
   height: 100%;
   z-index: 1;
+}
+
+#dialogue-layer {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: calc(100vh * 3.09329268);
+  height: 100%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+#speech-bubble {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+#dialogue-text {
+  position: absolute;
+  top: 71%;
+  left: 50%;
+  width: 22%;
+  transform: translate(-50%, -50%);
+  color: #111;
+  font-family: "floweey-doodle-font", cursive;
+  font-size: clamp(1rem, 6.5vh, 3.5rem);
+  line-height: 1.15;
+  text-align: center;
 }
 
 img {

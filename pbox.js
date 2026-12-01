@@ -1,6 +1,10 @@
 const pbox = document.querySelector("#closeup-pbox");
 const letter = document.querySelector("#pbox-letter");
 const returnAnimation = document.querySelector("#return-animation");
+const assignmentStorageKey = "landingMapLetterAssignments";
+const interactedStorageKey = "landingMapInteractedLetters";
+const returnCountStorageKey = "landingMapReturnCount";
+const dialogueStorageKey = "landingDialoguePending";
 
 let activePointerId = null;
 let grabOffsetX = 0;
@@ -79,6 +83,28 @@ letter.addEventListener("pointerup", (event) => {
     letter.releasePointerCapture(event.pointerId);
   }
 
+  // Count each initiated return and clear the letter cycle only after the
+  // fourth return, provided all four map objects have been interacted with.
+  const returnCount = Number(
+    localStorage.getItem(returnCountStorageKey) || "0"
+  ) + 1;
+  localStorage.setItem(returnCountStorageKey, String(returnCount));
+
+  let interactedLetters = [];
+  try {
+    interactedLetters = JSON.parse(
+      localStorage.getItem(interactedStorageKey) || "[]"
+    );
+  } catch (error) {
+    interactedLetters = [];
+  }
+
+  if (returnCount >= 4 && interactedLetters.length >= 4) {
+    localStorage.removeItem(assignmentStorageKey);
+    localStorage.removeItem(interactedStorageKey);
+    localStorage.removeItem(returnCountStorageKey);
+  }
+
   playReturnAnimation();
 });
 
@@ -93,6 +119,7 @@ letter.addEventListener("pointercancel", (event) => {
 });
 
 returnAnimation.addEventListener("ended", () => {
+  localStorage.setItem(dialogueStorageKey, "true");
   window.location.replace("index.html");
 });
 
