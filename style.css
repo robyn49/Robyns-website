@@ -25,6 +25,10 @@ body {
   cursor: url("images/Custom mouse raster.png") 3 3, auto;
 }
 
+#landing-ambience {
+  display: none;
+}
+
 #scene-viewport {
   position: fixed;
   inset: 0;
@@ -138,7 +142,7 @@ main {
   transform: translate(-50%, -50%);
   color: #111;
   font-family: "floweey-doodle-font", cursive;
-  font-size: clamp(1rem, 6.5vh, 3.5rem);
+  font-size: clamp(1rem, 11vh, 7rem);
   line-height: 1.15;
   text-align: center;
 }
@@ -153,7 +157,7 @@ img {
 
 body.letter-page {
   background: #000;
-  cursor: default;
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
 }
 
 #opened-letter {
@@ -172,7 +176,7 @@ body.letter-page {
   padding: 0;
   border: 0;
   background: #000;
-  cursor: pointer;
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
 }
 
 #letter-reading {

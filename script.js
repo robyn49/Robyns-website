@@ -12,7 +12,23 @@ const assignmentStorageKey = "landingMapLetterAssignments";
 const interactedStorageKey = "landingMapInteractedLetters";
 const dialogueStorageKey = "landingDialoguePending";
 const dialogueScriptPath = "Pbox comment script test.md";
+const dialogueScriptCacheKey = "landingDialogueScript";
 let dialogueActive = false;
+const landingAmbience = document.querySelector("#landing-ambience");
+
+// Start the looping ambience and retry on the next user gesture if autoplay is blocked.
+const startLandingAmbience = () => {
+  landingAmbience.play().then(() => {
+    document.removeEventListener("pointerdown", startLandingAmbience);
+    document.removeEventListener("keydown", startLandingAmbience);
+  }).catch((error) => {
+    console.warn("Landing ambience autoplay was blocked; waiting for user interaction.", error);
+    document.addEventListener("pointerdown", startLandingAmbience, { once: true });
+    document.addEventListener("keydown", startLandingAmbience, { once: true });
+  });
+};
+
+startLandingAmbience();
 
 // Build a stable random assignment for all four map-letter objects.
 // Each assignment selects a distinct one of the six letter pages.
@@ -251,14 +267,20 @@ const beginDialogue = async () => {
   });
 
   try {
-    const response = await fetch(dialogueScriptPath);
-    if (!response.ok) {
-      throw new Error(
-        `Could not load the Pbox dialogue script (${response.status}).`
-      );
+    let scriptText = sessionStorage.getItem(dialogueScriptCacheKey);
+    if (scriptText !== null) {
+      sessionStorage.removeItem(dialogueScriptCacheKey);
+    } else {
+      const response = await fetch(dialogueScriptPath);
+      if (!response.ok) {
+        throw new Error(
+          `Could not load the Pbox dialogue script (${response.status}).`
+        );
+      }
+      scriptText = await response.text();
     }
 
-    lines = (await response.text())
+    lines = scriptText
       .split(/\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean);

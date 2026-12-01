@@ -5,6 +5,24 @@ const assignmentStorageKey = "landingMapLetterAssignments";
 const interactedStorageKey = "landingMapInteractedLetters";
 const returnCountStorageKey = "landingMapReturnCount";
 const dialogueStorageKey = "landingDialoguePending";
+const dialogueScriptCacheKey = "landingDialogueScript";
+
+// Fetch the landing-page dialogue before the return animation completes.
+const dialogueScriptPromise = fetch("Pbox comment script test.md")
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error(
+        `Could not preload the Pbox dialogue script (${response.status}).`
+      );
+    }
+    return response.text();
+  })
+  .then((scriptText) => {
+    sessionStorage.setItem(dialogueScriptCacheKey, scriptText);
+  })
+  .catch((error) => {
+    console.error("Could not preload the Pbox dialogue script.", error);
+  });
 
 let activePointerId = null;
 let grabOffsetX = 0;
@@ -118,7 +136,8 @@ letter.addEventListener("pointercancel", (event) => {
   pbox.src = "images/New Pbox rest.png";
 });
 
-returnAnimation.addEventListener("ended", () => {
+returnAnimation.addEventListener("ended", async () => {
+  await dialogueScriptPromise;
   localStorage.setItem(dialogueStorageKey, "true");
   window.location.replace("index.html");
 });
