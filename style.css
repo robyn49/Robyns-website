@@ -4,52 +4,247 @@
   padding: 0;
 }
 
+@font-face {
+  font-family: "floweey-doodle-font";
+  src: url("fonts/FloweeyDoodle.otf") format("opentype");
+  font-display: swap;
+}
+
+html,
 body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  font-family: system-ui, sans-serif;
-  background: #B3C478;
-  color: #111;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
-h1 {
-  text-align: center;
-  padding: 0.5rem 0.5rem;
-  font-size: 3rem;
+body {
+  font-family: system-ui, sans-serif;
+  background: #B3C478;
+  color: #111;
+  /* Use the supplied artwork as the pointer throughout the landing page. */
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
 }
 
-h2 {
-  text-align: center;
-  padding: 2rem 2rem;
-  font-size: 1.5rem;
+#landing-ambience {
+  display: none;
 }
 
-h3 {
-  text-align: center;
-  padding: 0.0005rem 0.0005rem;
-  font-size: 10rem;
+#scene-viewport {
+  position: fixed;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* The wide scene can be panned horizontally without vertical page movement. */
+  /* Hide the horizontal scrollbar while keeping the viewport scrollable. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#scene-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+#scene-viewport.dialogue-active {
+  overflow: hidden;
+  touch-action: none;
 }
 
 main {
-  flex: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 0rem 0rem 0rem;
+  position: relative;
+  width: max(100vw, calc(100vh * 7.0975609756));
+  height: 100vh;
+  /* Keep the map at its wide aspect ratio and place interactions in the center. */
+}
+
+#landing-background {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#map-letters {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(100vh * 3.09329268);
+  height: 100%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  /* Center the original-size letter overlays over the wide background. */
+}
+
+.map-letter-link {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-letter-link img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  object-position: center center;
+}
+
+.map-letter-link:focus-visible img {
+  filter: drop-shadow(0 0 8px #fff);
+}
+
+#interactive-area {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  height: 100%;
+  z-index: 2;
+  transform: translateX(-50%);
+  /* Keep the Pbox aligned with the initial map view while it scrolls with the scene. */
+}
+
+#pbox {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+#dialogue-layer {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: calc(100vh * 3.09329268);
+  height: 100%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+}
+
+#speech-bubble {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+#dialogue-text {
+  position: absolute;
+  top: 71%;
+  left: 50%;
+  width: 22%;
+  transform: translate(-50%, -50%);
+  color: #111;
+  font-family: "floweey-doodle-font", cursive;
+  font-size: clamp(1rem, 11vh, 7rem);
+  line-height: 1.15;
+  text-align: center;
 }
 
 img {
   display: block;
-  max-width: 100vw;
-  max-height: 100vh;
-  object-fit: fill;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
 }
 
-img2 {
-  display: inside;
-  max-width: 100vw;
-  max-height: 100vh;
-  object-fit: fill;
+body.letter-page {
+  background: #000;
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
 }
+
+#opened-letter {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+}
+
+#open-letter {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+}
+
+#letter-reading {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+#letter-reading img {
+  width: 100%;
+  height: auto;
+  object-fit: initial;
+  object-position: initial;
+}
+
+body.pbox-page {
+  background: #000;
+}
+
+#closeup-pbox {
+  position: fixed;
+  top: 95%;
+  left: 50%;
+  width: 140vw;
+  height: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  /* Current placement trial: horizontally centered, top at 95%, scaled to 140vw. */
+  /* Zoom the close-up so Pbox's face fills the page behind the envelope. */
+}
+
+#pbox-letter {
+  position: fixed;
+  top: 65%;
+  left: 53%;
+  z-index: 1;
+  width: 61vw;
+  aspect-ratio: 2360 / 1640;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  /* The source PNG has transparent margins around the visible envelope. */
+  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+  touch-action: none;
+  user-select: none;
+  transform: translate(-50%, -50%);
+}
+
+#pbox-letter img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+}
+
+#return-animation {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  object-fit: cover;
+  object-position: center center;
+}
+
