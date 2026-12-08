@@ -8,29 +8,27 @@
   <link rel="prefetch" href="index.html">
   <link rel="prefetch" href="style.css" as="style">
   <link rel="prefetch" href="script.js" as="script">
-  <link rel="prefetch" href="images/Long background A.png" as="image">
-  <link rel="prefetch" href="images/Letter map A.png" as="image">
-  <link rel="prefetch" href="images/Letter map B.png" as="image">
-  <link rel="prefetch" href="images/Letter map C.png" as="image">
-  <link rel="prefetch" href="images/Letter map D.png" as="image">
-  <link rel="prefetch" href="images/New Pbox rest.png" as="image">
-  <link rel="prefetch" href="images/Speech bubble.png" as="image">
-  <link rel="prefetch" href="images/Custom mouse raster.png" as="image">
-  <link rel="prefetch" href="animations/Pbox talk.gif" as="image">
+  <link rel="prefetch" href="images/fresh/Ham common.png" as="image">
+  <link rel="prefetch" href="images/fresh/Single letter.png" as="image">
+  <link rel="prefetch" href="images/fresh/Pbox idle.png" as="image">
+  <link rel="prefetch" href="images/old/Speech bubble.png" as="image">
+  <link rel="prefetch" href="images/old/Custom mouse raster.png" as="image">
+  <link rel="prefetch" href="animations/old/Pbox fresh talk smile.gif" as="image">
   <link rel="prefetch" href="fonts/FloweeyDoodle.otf" as="font" type="font/otf" crossorigin>
   <link rel="prefetch" href="sounds/Ham ambience.mp3" as="audio">
   <link rel="stylesheet" href="style.css">
+  <script src="loading.js" defer></script>
 </head>
 <body class="pbox-page">
   <!-- The close-up fills the screen, with a draggable letter in front of Pbox. -->
-  <img id="closeup-pbox" src="images/New Pbox rest.png" alt="Pbox resting">
+  <img id="closeup-pbox" src="images/fresh/Pbox idle.png" alt="Pbox resting">
   <button id="pbox-letter" type="button" aria-label="Drag the letter">
-    <img src="images/Letter.png" alt="">
+    <img src="images/old/Letter.png" alt="">
   </button>
   <!-- This full-screen animation plays after the letter is dropped. -->
   <video
     id="return-animation"
-    src="animations/Back to landing page animation.mp4"
+    src="animations/old/Pbox consume.mp4"
     playsinline
     preload="auto"
     aria-hidden="true"

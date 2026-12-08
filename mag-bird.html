@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hidden Letter - Bird</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="loading.js" defer></script>
+</head>
+<body
+  class="location-page"
+  style="--background-ratio: 0.8008; --view-width-ratio: 0.60; --view-height-ratio: 0.27;"
+>
+  <div id="location-viewport" class="exploration-viewport">
+    <main
+      id="location-scene"
+      class="location-scene"
+      data-focus-x="0.5"
+      data-focus-y="0.1465"
+      aria-label="Explore the bird"
+    >
+      <!-- Keep the hidden letter aligned to the full-size location artwork. -->
+      <img id="location-background" src="images/fresh/Mag bird.png" alt="">
+      <a
+        id="location-letter"
+        class="location-letter-link"
+        href="letter-1.html"
+        data-letter-map="D"
+        aria-label="Read the hidden bird letter"
+      >
+        <img src="images/fresh/Mag bird letter.png" alt="">
+      </a>
+    </main>
+  </div>
+  <script src="location.js"></script>
+</body>
+</html>

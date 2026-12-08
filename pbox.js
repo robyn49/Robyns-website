@@ -6,23 +6,30 @@ const interactedStorageKey = "landingMapInteractedLetters";
 const returnCountStorageKey = "landingMapReturnCount";
 const dialogueStorageKey = "landingDialoguePending";
 const dialogueScriptCacheKey = "landingDialogueScript";
+const dialogueScriptPath = "Pbox dialogue.md";
+const specialEventReturnStorageKey = "specialEventReturn";
+const specialEventOpenedStorageKey = "specialEventOpened";
+const returningToSpecialEvent =
+  sessionStorage.getItem(specialEventReturnStorageKey) === "true";
 
-// Fetch the landing-page dialogue before the return animation completes.
-const dialogueScriptPromise = fetch("Pbox comment script test.md")
-  .then((response) => {
-    if (!response.ok) {
-      throw new Error(
-        `Could not preload the Pbox dialogue script (${response.status}).`
-      );
-    }
-    return response.text();
-  })
-  .then((scriptText) => {
-    sessionStorage.setItem(dialogueScriptCacheKey, scriptText);
-  })
-  .catch((error) => {
-    console.error("Could not preload the Pbox dialogue script.", error);
-  });
+// Only preload landing dialogue for the normal letter-reading route.
+const dialogueScriptPromise = returningToSpecialEvent
+  ? Promise.resolve()
+  : fetch(dialogueScriptPath)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(
+            `Could not preload the Pbox dialogue script (${response.status}).`
+          );
+        }
+        return response.text();
+      })
+      .then((scriptText) => {
+        sessionStorage.setItem(dialogueScriptCacheKey, scriptText);
+      })
+      .catch((error) => {
+        console.error("Could not preload the Pbox dialogue script.", error);
+      });
 
 let activePointerId = null;
 let grabOffsetX = 0;
@@ -46,7 +53,7 @@ const playReturnAnimation = async () => {
     console.error("Could not play the return-to-landing animation.", error);
     returnAnimation.hidden = true;
     isReturning = false;
-    pbox.src = "images/New Pbox rest.png";
+    pbox.src = "images/fresh/Pbox idle.png";
     returnLetterToStart();
   }
 };
@@ -67,7 +74,7 @@ letter.addEventListener("pointerdown", (event) => {
   grabOffsetY = event.clientY - bounds.top;
   letter.classList.add("dragging");
   letter.setPointerCapture(event.pointerId);
-  pbox.src = "images/New Pbox airplane.png";
+  pbox.src = "images/fresh/Pbox fresh open mouth.png";
 });
 
 letter.addEventListener("pointermove", (event) => {
@@ -101,26 +108,27 @@ letter.addEventListener("pointerup", (event) => {
     letter.releasePointerCapture(event.pointerId);
   }
 
-  // Count each initiated return and clear the letter cycle only after the
-  // fourth return, provided all four map objects have been interacted with.
-  const returnCount = Number(
-    localStorage.getItem(returnCountStorageKey) || "0"
-  ) + 1;
-  localStorage.setItem(returnCountStorageKey, String(returnCount));
+  if (!returningToSpecialEvent) {
+    // Count each normal return and clear the map-letter cycle only when complete.
+    const returnCount = Number(
+      localStorage.getItem(returnCountStorageKey) || "0"
+    ) + 1;
+    localStorage.setItem(returnCountStorageKey, String(returnCount));
 
-  let interactedLetters = [];
-  try {
-    interactedLetters = JSON.parse(
-      localStorage.getItem(interactedStorageKey) || "[]"
-    );
-  } catch (error) {
-    interactedLetters = [];
-  }
+    let interactedLetters = [];
+    try {
+      interactedLetters = JSON.parse(
+        localStorage.getItem(interactedStorageKey) || "[]"
+      );
+    } catch (error) {
+      interactedLetters = [];
+    }
 
-  if (returnCount >= 4 && interactedLetters.length >= 4) {
-    localStorage.removeItem(assignmentStorageKey);
-    localStorage.removeItem(interactedStorageKey);
-    localStorage.removeItem(returnCountStorageKey);
+    if (returnCount >= 4 && interactedLetters.length >= 4) {
+      localStorage.removeItem(assignmentStorageKey);
+      localStorage.removeItem(interactedStorageKey);
+      localStorage.removeItem(returnCountStorageKey);
+    }
   }
 
   playReturnAnimation();
@@ -133,10 +141,20 @@ letter.addEventListener("pointercancel", (event) => {
 
   activePointerId = null;
   returnLetterToStart();
-  pbox.src = "images/New Pbox rest.png";
+  pbox.src = "images/fresh/Pbox idle.png";
 });
 
 returnAnimation.addEventListener("ended", async () => {
+  if (returningToSpecialEvent) {
+    sessionStorage.removeItem(specialEventReturnStorageKey);
+    sessionStorage.setItem(specialEventOpenedStorageKey, "true");
+    sessionStorage.removeItem(dialogueScriptCacheKey);
+    sessionStorage.removeItem("landingDialogueLetter");
+    localStorage.removeItem(dialogueStorageKey);
+    window.location.replace("special.html");
+    return;
+  }
+
   await dialogueScriptPromise;
   localStorage.setItem(dialogueStorageKey, "true");
   window.location.replace("index.html");

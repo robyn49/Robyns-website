@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Special Postbox Event</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="loading.js" defer></script>
+</head>
+<body class="special-page">
+  <div id="special-viewport" aria-label="Special postbox event">
+    <main
+      id="special-scene"
+      data-focus-y="0.1914"
+      aria-label="Explore the special postbox"
+    >
+      <!-- Scale all event artwork against the supplied full-size background. -->
+      <img id="special-background" src="images/fresh/HC special bg.png" alt="">
+      <img
+        id="special-pbox-idle"
+        class="special-character"
+        src="images/fresh/Pbox full idle.png"
+        alt="Pbox waiting"
+      >
+      <video
+        id="special-event-video"
+        class="special-character"
+        src="animations/old/Pbox special hurl.mp4"
+        playsinline
+        preload="auto"
+        aria-label="Pbox extends its tongue"
+      ></video>
+      <img
+        id="special-tongue"
+        class="special-character"
+        src="images/fresh/Pbox special tongue.png"
+        alt="Pbox with its tongue extended"
+      >
+      <!-- Place six separate letter links over the supplied tongue artwork. -->
+      <div id="special-letters" aria-label="Choose a letter">
+        <a class="special-letter-link" href="letter1.html" data-letter-number="1" aria-label="Read letter 1">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+        <a class="special-letter-link" href="letter2.html" data-letter-number="2" aria-label="Read letter 2">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+        <a class="special-letter-link" href="letter3.html" data-letter-number="3" aria-label="Read letter 3">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+        <a class="special-letter-link" href="letter4.html" data-letter-number="4" aria-label="Read letter 4">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+        <a class="special-letter-link" href="letter5.html" data-letter-number="5" aria-label="Read letter 5">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+        <a class="special-letter-link" href="letter6.html" data-letter-number="6" aria-label="Read letter 6">
+          <img src="images/old/Letter.png" alt="">
+          <img class="special-letter-glow" src="images/fresh/Letter glow.png" alt="">
+        </a>
+      </div>
+    </main>
+  </div>
+  <button id="special-trigger" type="button" aria-label="Open Pbox's special event"></button>
+  <!-- Let users leave the event and explicitly return to the landing page. -->
+  <a
+    id="landing-page-shortcut"
+    href="index.html"
+    aria-label="Return to the landing page"
+  >
+    <img src="images/old/Custom mouse raster.png" alt="">
+  </a>
+  <script src="special.js"></script>
+</body>
+</html>

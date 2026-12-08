@@ -5,34 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Read and Feed</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Send 9am landing visits to the event unless the user explicitly returned here.
+    const manualLandingKey = "specialEventManualLanding";
+    if (
+      new Date().getHours() === 9 &&
+      sessionStorage.getItem(manualLandingKey) !== "true"
+    ) {
+      window.location.replace("special.html");
+    }
+  </script>
+  <script src="loading.js" defer></script>
 </head>
 <body>
   <div id="scene-viewport">
     <main id="scene">
       <!-- The map fills the wide scene, while the interaction layer stays viewport-sized. -->
-      <img id="landing-background" src="images/Long background A.png" alt="">
-      <div id="map-letters" role="group" aria-label="Letters placed on the map">
+      <img id="landing-background" src="images/fresh/Ham common.png" alt="">
+      <!-- Full-map alpha artwork marks the remaining letter and hidden locations. -->
+      <div id="map-letters" role="group" aria-label="Letters and hidden places">
         <a class="map-letter-link" href="letter-1.html" data-letter-map="A" aria-label="Open letter A">
-          <img src="images/Letter map A.png" alt="">
+          <img class="map-hotspot-art" src="images/fresh/Single letter.png" alt="">
         </a>
-        <a class="map-letter-link" href="letter-1.html" data-letter-map="B" aria-label="Open letter B">
-          <img src="images/Letter map B.png" alt="">
+        <a class="map-letter-link location-hotspot" href="mag-tree.html" data-letter-map="B" data-location="mag-tree.html" aria-label="Explore the hidden tree">
+          <img class="map-hotspot-art" src="images/fresh/Tree alone.png" alt="">
+          <img class="map-hotspot-outline" src="animations/old/Tree outline.gif" alt="" aria-hidden="true">
         </a>
-        <a class="map-letter-link" href="letter-1.html" data-letter-map="C" aria-label="Open letter C">
-          <img src="images/Letter map C.png" alt="">
+        <a class="map-letter-link location-hotspot" href="mag-garden.html" data-letter-map="C" data-location="mag-garden.html" aria-label="Explore the hidden garden">
+          <img class="map-hotspot-art" src="images/fresh/Bush alone.png" alt="">
+          <img class="map-hotspot-outline" src="animations/old/Bush outline.gif" alt="" aria-hidden="true">
         </a>
-        <a class="map-letter-link" href="letter-1.html" data-letter-map="D" aria-label="Open letter D">
-          <img src="images/Letter map D.png" alt="">
+        <a class="map-letter-link location-hotspot" href="mag-bird.html" data-letter-map="D" data-location="mag-bird.html" aria-label="Explore the hidden bird">
+          <img class="map-hotspot-art" src="images/fresh/Bird alone.png" alt="">
+          <img class="map-hotspot-outline" src="animations/old/Bird outline.gif" alt="" aria-hidden="true">
         </a>
       </div>
       <div id="interactive-area">
-        <img id="pbox" src="images/New Pbox rest.png" alt="Pbox character resting">
+        <img id="pbox" src="images/fresh/Pbox idle.png" alt="Pbox character resting">
         <div id="dialogue-layer" aria-live="polite" hidden>
-          <img id="speech-bubble" src="images/Speech bubble.png" alt="">
+          <img id="speech-bubble" src="images/old/Speech bubble.png" alt="">
           <p id="dialogue-text"></p>
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Keep an optional entrance to the special event fixed to the current view. -->
+  <a id="special-event-shortcut" href="special.html" aria-label="Visit the special postbox event">
+    <img src="images/fresh/Mushroom cursor.png" alt="">
+  </a>
+  <!-- Keep the instructions control adjacent to the special-event shortcut. -->
+  <button
+    id="landing-info-button"
+    type="button"
+    aria-label="Show website instructions"
+    aria-expanded="false"
+  >
+    <img src="images/fresh/Info.png" alt="">
+  </button>
+  <div
+    id="instructions-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Website instructions"
+    tabindex="-1"
+    hidden
+  >
+    <img src="images/fresh/Instructions.png" alt="Website instructions. Click anywhere to close.">
   </div>
 
   <!-- Loop the ambience while the landing page is open. -->

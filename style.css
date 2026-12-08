@@ -22,7 +22,7 @@ body {
   background: #B3C478;
   color: #111;
   /* Use the supplied artwork as the pointer throughout the landing page. */
-  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, auto;
 }
 
 #landing-ambience {
@@ -44,7 +44,79 @@ body {
   display: none;
 }
 
+/* Keep the optional event entrance pinned to the user's current view. */
+#special-event-shortcut {
+  position: fixed;
+  right: clamp(12px, 2vw, 28px);
+  bottom: clamp(12px, 2vh, 24px);
+  z-index: 20;
+  width: clamp(40px, 5vw, 72px);
+  height: auto;
+  aspect-ratio: 70 / 87;
+  cursor: url("images/fresh/Mushroom cursor.png") 12 12, pointer;
+}
+
+#special-event-shortcut img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+}
+
+#landing-info-button {
+  position: fixed;
+  right: calc(clamp(12px, 2vw, 28px) + clamp(40px, 5vw, 72px) + 10px);
+  bottom: clamp(12px, 2vh, 24px);
+  z-index: 20;
+  width: clamp(40px, 5vw, 72px);
+  aspect-ratio: 70 / 87;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, auto;
+}
+
+#landing-info-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+}
+
+/* The supplied instruction artwork fills a centered, click-to-dismiss layer. */
+#instructions-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, pointer;
+  touch-action: none;
+}
+
+#instructions-overlay img {
+  width: min(100vw, 177.7778vh);
+  height: auto;
+  max-height: 100vh;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+}
+
+#instructions-overlay[hidden] {
+  display: none;
+}
+
 #scene-viewport.dialogue-active {
+  overflow: hidden;
+  touch-action: none;
+}
+
+#scene-viewport.instructions-active {
   overflow: hidden;
   touch-action: none;
 }
@@ -70,14 +142,11 @@ main {
 
 #map-letters {
   position: absolute;
-  top: 0;
-  left: 50%;
-  width: calc(100vh * 3.09329268);
+  inset: 0;
+  width: 100%;
   height: 100%;
-  transform: translateX(-50%);
   z-index: 1;
   pointer-events: none;
-  /* Center the original-size letter overlays over the wide background. */
 }
 
 .map-letter-link {
@@ -86,15 +155,76 @@ main {
   pointer-events: none;
 }
 
-.map-letter-link img {
+.map-hotspot-art,
+.map-hotspot-outline {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: fill;
   object-position: center center;
+  pointer-events: none;
 }
 
-.map-letter-link:focus-visible img {
+.map-hotspot-outline {
+  visibility: hidden;
+}
+
+.location-hotspot.is-hovered .map-hotspot-outline {
+  visibility: visible;
+}
+
+.map-letter-link:focus-visible .map-hotspot-art {
   filter: drop-shadow(0 0 8px #fff);
+}
+
+/* The shared overlay stays hidden unless page assets take longer to load. */
+#loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  overflow: hidden;
+  background: #D74C43;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1.2s ease, visibility 0s linear 1.2s;
+}
+
+#loading-screen.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 180ms ease;
+}
+
+#loading-screen.is-exiting {
+  opacity: 0;
+  visibility: visible;
+  pointer-events: none;
+  transition: opacity 1.2s ease;
+}
+
+#loading-screen-text {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  pointer-events: none;
+}
+
+#loading-screen-character {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100vw, 100vh);
+  height: min(100vw, 100vh);
+  transform: translateX(-50%);
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
 }
 
 #interactive-area {
@@ -157,7 +287,7 @@ img {
 
 body.letter-page {
   background: #000;
-  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, auto;
 }
 
 #opened-letter {
@@ -176,7 +306,7 @@ body.letter-page {
   padding: 0;
   border: 0;
   background: #000;
-  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, auto;
 }
 
 #letter-reading {
@@ -223,7 +353,7 @@ body.pbox-page {
   border: 0;
   background: transparent;
   /* The source PNG has transparent margins around the visible envelope. */
-  cursor: url("images/Custom mouse raster.png") 3 3, auto;
+  cursor: url("images/old/Custom mouse raster.png") 3 3, auto;
   touch-action: none;
   user-select: none;
   transform: translate(-50%, -50%);
@@ -246,5 +376,250 @@ body.pbox-page {
   background: #000;
   object-fit: cover;
   object-position: center center;
+}
+
+body.location-page {
+  background: #000;
+}
+
+.exploration-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  touch-action: pan-x pan-y;
+}
+
+.exploration-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.location-scene {
+  /* Match the reference crop and retain a pannable scene on both axes. */
+  position: relative;
+  width: max(
+    calc(100vw / var(--view-width-ratio)),
+    calc(100vh * var(--background-ratio) / var(--view-height-ratio))
+  );
+  height: auto;
+  aspect-ratio: var(--background-ratio);
+}
+
+.location-scene > img,
+.location-letter-link,
+.location-letter-link img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.location-scene > img,
+.location-letter-link img {
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.location-letter-link {
+  z-index: 1;
+  pointer-events: none;
+}
+
+body.special-page {
+  background: #000;
+  cursor: url("images/fresh/Mushroom cursor.png") 12 12, auto;
+}
+
+/* The event scene scrolls vertically while its horizontal center stays fixed. */
+#special-viewport {
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  touch-action: pan-y;
+}
+
+#special-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+/* Match the reference crop using the scene's measured background proportions. */
+#special-scene {
+  position: relative;
+  left: 50%;
+  width: max(
+    calc(100vw * 4.66636),
+    calc(100vh * 9.26016)
+  );
+  height: auto;
+  aspect-ratio: 3893 / 2737;
+  transform: translateX(-50%);
+}
+
+#special-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.special-character {
+  position: absolute;
+  top: 0;
+  left: 39.648%;
+  z-index: 1;
+  width: 20.704%;
+  height: auto;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+/* Swap the still and animation for the extended tongue once playback ends. */
+#special-tongue,
+#special-event-video,
+#special-letters {
+  display: none;
+}
+
+#special-scene.is-playing #special-pbox-idle,
+#special-scene.is-opened #special-pbox-idle {
+  display: none;
+}
+
+#special-scene.is-playing #special-event-video,
+#special-scene.is-opened #special-tongue,
+#special-scene.is-opened #special-letters {
+  display: block;
+}
+
+#special-event-video {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+/* Align each clickable letter over its matching envelope on the tongue. */
+#special-letters {
+  position: absolute;
+  top: 0;
+  left: 39.648%;
+  z-index: 3;
+  width: 20.704%;
+  aspect-ratio: 806 / 2788;
+  pointer-events: none;
+}
+
+.special-letter-link {
+  position: absolute;
+  left: 50%;
+  width: 34%;
+  aspect-ratio: 2360 / 1640;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: url("images/fresh/Mushroom cursor.png") 12 12, pointer;
+}
+
+#special-letters .special-letter-link[data-letter-number="1"] {
+  top: 24%;
+}
+
+#special-letters .special-letter-link[data-letter-number="2"] {
+  top: 32.8%;
+}
+
+#special-letters .special-letter-link[data-letter-number="3"] {
+  top: 41.6%;
+}
+
+#special-letters .special-letter-link[data-letter-number="4"] {
+  top: 50.4%;
+}
+
+#special-letters .special-letter-link[data-letter-number="5"] {
+  top: 59.2%;
+}
+
+#special-letters .special-letter-link[data-letter-number="6"] {
+  top: 68%;
+}
+
+.special-letter-link img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.special-letter-glow {
+  visibility: hidden;
+}
+
+.special-letter-link:hover .special-letter-glow,
+.special-letter-link:focus-visible .special-letter-glow {
+  visibility: visible;
+}
+
+#special-trigger {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  width: min(36vw, 52vh);
+  height: 42vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: url("images/fresh/Mushroom cursor.png") 12 12, pointer;
+  touch-action: manipulation;
+}
+
+#special-trigger:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+#special-trigger[hidden] {
+  display: none;
+}
+
+#landing-page-shortcut {
+  position: fixed;
+  right: clamp(12px, 2vw, 28px);
+  bottom: clamp(12px, 2vh, 24px);
+  z-index: 20;
+  width: clamp(40px, 5vw, 72px);
+  aspect-ratio: 70 / 87;
+}
+
+#landing-page-shortcut img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .location-scene {
+    /* Reduce the crop on narrow screens while preserving the original artwork ratio. */
+    width: max(
+      calc(100vw / var(--view-width-ratio)),
+      calc(100vh * var(--background-ratio) / 0.6)
+    );
+    height: auto;
+    aspect-ratio: var(--background-ratio);
+  }
 }
 

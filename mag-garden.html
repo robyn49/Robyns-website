@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hidden Letter - Garden</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="loading.js" defer></script>
+</head>
+<body
+  class="location-page"
+  style="--background-ratio: 1.2487; --view-width-ratio: 0.48; --view-height-ratio: 0.34;"
+>
+  <div id="location-viewport" class="exploration-viewport">
+    <main
+      id="location-scene"
+      class="location-scene"
+      data-focus-x="0.5777"
+      data-focus-y="0.6465"
+      aria-label="Explore the garden"
+    >
+      <!-- Keep the hidden letter aligned to the full-size location artwork. -->
+      <img id="location-background" src="images/fresh/Mag garden.png" alt="">
+      <a
+        id="location-letter"
+        class="location-letter-link"
+        href="letter-1.html"
+        data-letter-map="C"
+        aria-label="Read the hidden garden letter"
+      >
+        <img src="images/fresh/Mag garden letter.png" alt="">
+      </a>
+    </main>
+  </div>
+  <script src="location.js"></script>
+</body>
+</html>

@@ -3,34 +3,109 @@ const scene = document.querySelector("#scene");
 const mapLetterLinks = Array.from(document.querySelectorAll(".map-letter-link"));
 const dialogueLayer = document.querySelector("#dialogue-layer");
 const dialogueText = document.querySelector("#dialogue-text");
-// A 1x1 canvas checks whether a clicked point is opaque in each letter overlay.
+// A small canvas checks whether a clicked point is opaque in each overlay.
 const mapHitCanvas = document.createElement("canvas");
-mapHitCanvas.width = 1;
-mapHitCanvas.height = 1;
+mapHitCanvas.width = 5;
+mapHitCanvas.height = 5;
 const mapHitContext = mapHitCanvas.getContext("2d", { willReadFrequently: true });
 const assignmentStorageKey = "landingMapLetterAssignments";
 const interactedStorageKey = "landingMapInteractedLetters";
 const dialogueStorageKey = "landingDialoguePending";
-const dialogueScriptPath = "Pbox comment script test.md";
+const dialogueScriptPath = "Pbox dialogue.md";
 const dialogueScriptCacheKey = "landingDialogueScript";
+const dialogueLetterStorageKey = "landingDialogueLetter";
+const unfinishedDialogueName = "UNFINISHED";
+const dialogueLetterNames = new Set([
+  "Letter R.png",
+  "Letter open 1.png",
+  "Letter open 2.png",
+  "Letter open 3.png",
+  "Letter open 5.png"
+]);
+const manualLandingStorageKey = "specialEventManualLanding";
+const infoButton = document.querySelector("#landing-info-button");
+const instructionsOverlay = document.querySelector("#instructions-overlay");
 let dialogueActive = false;
+let instructionsActive = false;
 const landingAmbience = document.querySelector("#landing-ambience");
+
+// Route visitors to the special page if the local clock enters 9am while the
+// landing page is open, unless the user explicitly returned here.
+const redirectDuringSpecialHour = () => {
+  if (new Date().getHours() !== 9) {
+    sessionStorage.removeItem(manualLandingStorageKey);
+    return;
+  }
+
+  if (sessionStorage.getItem(manualLandingStorageKey) !== "true") {
+    window.location.replace("special.html");
+  }
+};
+
+sessionStorage.removeItem("specialEventReturn");
+redirectDuringSpecialHour();
+window.setInterval(redirectDuringSpecialHour, 15000);
+window.addEventListener("focus", redirectDuringSpecialHour);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    redirectDuringSpecialHour();
+  }
+});
+
+// Extract only the marked dialogue block for this letter, or the shared fallback.
+const extractDialogueLines = (scriptText, letterFilename) => {
+  const sectionName = dialogueLetterNames.has(letterFilename)
+    ? `"${letterFilename}" DIALOGUE`
+    : unfinishedDialogueName;
+  const endMarker = sectionName === unfinishedDialogueName
+    ? "UNFINISHED END"
+    : `${sectionName} END`;
+  const scriptLines = scriptText.split(/\r?\n/);
+  const startIndex = scriptLines.indexOf(sectionName);
+  const endIndex = scriptLines.indexOf(endMarker, startIndex + 1);
+
+  if (startIndex < 0 || endIndex <= startIndex) {
+    throw new Error(`Could not find a complete dialogue section for ${letterFilename || "this letter"}.`);
+  }
+
+  return scriptLines
+    .slice(startIndex + 1, endIndex)
+    .map((line) => line.trim())
+    .filter(Boolean);
+};
 
 // Start the looping ambience and retry on the next user gesture if autoplay is blocked.
 const startLandingAmbience = () => {
-  landingAmbience.play().then(() => {
-    document.removeEventListener("pointerdown", startLandingAmbience);
-    document.removeEventListener("keydown", startLandingAmbience);
-  }).catch((error) => {
-    console.warn("Landing ambience autoplay was blocked; waiting for user interaction.", error);
-    document.addEventListener("pointerdown", startLandingAmbience, { once: true });
-    document.addEventListener("keydown", startLandingAmbience, { once: true });
-  });
+  if (!landingAmbience.paused) {
+    return;
+  }
+
+  const playback = landingAmbience.play();
+  if (playback) {
+    playback.catch((error) => {
+      if (error.name === "NotAllowedError") {
+        console.warn("Landing ambience autoplay was blocked; waiting for user interaction.", error);
+        return;
+      }
+
+      console.error("Could not start the landing ambience.", error);
+    });
+  }
 };
 
+landingAmbience.volume = 0.35;
 startLandingAmbience();
+document.addEventListener("pointerdown", startLandingAmbience);
+document.addEventListener("keydown", startLandingAmbience);
+document.addEventListener("touchstart", startLandingAmbience);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    startLandingAmbience();
+  }
+});
+window.addEventListener("pageshow", startLandingAmbience);
 
-// Build a stable random assignment for all four map-letter objects.
+// Build a stable random assignment for all four letter locations.
 // Each assignment selects a distinct one of the six letter pages.
 const createRandomAssignments = () => {
   const letterPages = [1, 2, 3, 4, 5, 6];
@@ -72,16 +147,65 @@ if (
 
 for (const link of mapLetterLinks) {
   const letter = link.dataset.letterMap;
-  link.href = letterAssignments[letter];
+  if (!link.dataset.location) {
+    link.href = letterAssignments[letter];
+  }
 }
 
 if (!mapHitContext) {
   throw new Error("Could not create the map-letter hit-test canvas.");
 }
 
+// Check the source pixel so transparent parts of full-map overlays stay inert.
+const isOpaqueAtPointer = (image, clientX, clientY) => {
+  const imageBounds = image.getBoundingClientRect();
+  const x = Math.floor(
+    ((clientX - imageBounds.left) / imageBounds.width) * image.naturalWidth
+  );
+  const y = Math.floor(
+    ((clientY - imageBounds.top) / imageBounds.height) * image.naturalHeight
+  );
+  if (x < 0 || y < 0 || x >= image.naturalWidth || y >= image.naturalHeight) {
+    return false;
+  }
+
+  mapHitContext.clearRect(0, 0, 5, 5);
+  for (let offsetY = -2; offsetY <= 2; offsetY += 1) {
+    for (let offsetX = -2; offsetX <= 2; offsetX += 1) {
+      const sampleX = x + offsetX;
+      const sampleY = y + offsetY;
+      if (
+        sampleX >= 0 &&
+        sampleY >= 0 &&
+        sampleX < image.naturalWidth &&
+        sampleY < image.naturalHeight
+      ) {
+        mapHitContext.drawImage(
+          image,
+          sampleX,
+          sampleY,
+          1,
+          1,
+          offsetX + 2,
+          offsetY + 2,
+          1,
+          1
+        );
+      }
+    }
+  }
+  const sampledPixels = mapHitContext.getImageData(0, 0, 5, 5).data;
+  for (let alphaIndex = 3; alphaIndex < sampledPixels.length; alphaIndex += 4) {
+    if (sampledPixels[alphaIndex] > 0) {
+      return true;
+    }
+  }
+  return false;
+};
+
 // Navigate only when a click lands on a visible pixel of a map-letter image.
 sceneViewport.addEventListener("click", async (event) => {
-  if (dialogueActive) {
+  if (dialogueActive || instructionsActive) {
     event.preventDefault();
     event.stopPropagation();
     return;
@@ -98,37 +222,25 @@ sceneViewport.addEventListener("click", async (event) => {
   }
 
   for (const link of mapLetterLinks) {
-    const image = link.querySelector("img");
+    const image = link.querySelector(".map-hotspot-art");
     await image.decode();
-    const imageBounds = image.getBoundingClientRect();
-
-    const x = Math.floor(
-      ((event.clientX - imageBounds.left) / imageBounds.width) * image.naturalWidth
-    );
-    const y = Math.floor(
-      ((event.clientY - imageBounds.top) / imageBounds.height) * image.naturalHeight
-    );
-    if (x < 0 || y < 0 || x >= image.naturalWidth || y >= image.naturalHeight) {
-      continue;
-    }
-
-    mapHitContext.clearRect(0, 0, 1, 1);
-    mapHitContext.drawImage(image, x, y, 1, 1, 0, 0, 1, 1);
-    if (mapHitContext.getImageData(0, 0, 1, 1).data[3] > 0) {
-      let interactedLetters = [];
-      try {
-        interactedLetters = JSON.parse(
-          localStorage.getItem(interactedStorageKey) || "[]"
-        );
-      } catch (error) {
-        interactedLetters = [];
-      }
-      if (!interactedLetters.includes(link.dataset.letterMap)) {
-        interactedLetters.push(link.dataset.letterMap);
-        localStorage.setItem(
-          interactedStorageKey,
-          JSON.stringify(interactedLetters)
-        );
+    if (isOpaqueAtPointer(image, event.clientX, event.clientY)) {
+      if (!link.dataset.location) {
+        let interactedLetters = [];
+        try {
+          interactedLetters = JSON.parse(
+            localStorage.getItem(interactedStorageKey) || "[]"
+          );
+        } catch (error) {
+          interactedLetters = [];
+        }
+        if (!interactedLetters.includes(link.dataset.letterMap)) {
+          interactedLetters.push(link.dataset.letterMap);
+          localStorage.setItem(
+            interactedStorageKey,
+            JSON.stringify(interactedLetters)
+          );
+        }
       }
       window.location.assign(link.href);
       return;
@@ -136,9 +248,53 @@ sceneViewport.addEventListener("click", async (event) => {
   }
 });
 
+// Reveal outline artwork only while the pointer is over an opaque sprite pixel.
+let hoverUpdateQueued = false;
+let pointerWithinScene = false;
+let latestPointerPosition;
+sceneViewport.addEventListener("mousemove", (event) => {
+  pointerWithinScene = true;
+  latestPointerPosition = { x: event.clientX, y: event.clientY };
+  if (hoverUpdateQueued) {
+    return;
+  }
+
+  hoverUpdateQueued = true;
+  window.requestAnimationFrame(() => {
+    hoverUpdateQueued = false;
+    if (!pointerWithinScene) {
+      for (const link of mapLetterLinks) {
+        link.classList.remove("is-hovered");
+      }
+      return;
+    }
+
+    for (const link of mapLetterLinks) {
+      if (!link.classList.contains("location-hotspot")) {
+        continue;
+      }
+
+      const image = link.querySelector(".map-hotspot-art");
+      link.classList.toggle(
+        "is-hovered",
+        image.complete &&
+          image.naturalWidth > 0 &&
+          isOpaqueAtPointer(image, latestPointerPosition.x, latestPointerPosition.y)
+      );
+    }
+  });
+});
+
+sceneViewport.addEventListener("mouseleave", () => {
+  pointerWithinScene = false;
+  for (const link of mapLetterLinks) {
+    link.classList.remove("is-hovered");
+  }
+});
+
 // Map vertical mouse-wheel motion to horizontal scrolling across the wide artwork.
 sceneViewport.addEventListener("wheel", (event) => {
-  if (dialogueActive) {
+  if (dialogueActive || instructionsActive) {
     event.preventDefault();
     return;
   }
@@ -160,7 +316,7 @@ const edgePanZone = 96;
 let edgePanSpeed = 0;
 
 sceneViewport.addEventListener("mousemove", (event) => {
-  if (dialogueActive) {
+  if (dialogueActive || instructionsActive) {
     edgePanSpeed = 0;
     return;
   }
@@ -187,7 +343,7 @@ sceneViewport.addEventListener("mouseleave", () => {
 
 // Run edge panning continuously so movement remains smooth.
 const panAtPointerEdge = () => {
-  if (!dialogueActive && edgePanSpeed !== 0) {
+  if (!dialogueActive && !instructionsActive && edgePanSpeed !== 0) {
       const maxScroll = scene.offsetWidth - sceneViewport.clientWidth;
       sceneViewport.scrollLeft = Math.min(
         maxScroll,
@@ -205,12 +361,16 @@ const beginDialogue = async () => {
   dialogueActive = true;
   sceneViewport.classList.add("dialogue-active");
   dialogueLayer.hidden = false;
-  document.querySelector("#pbox").src = "animations/Pbox talk.gif";
+  document.querySelector("#pbox").src = "animations/old/Pbox fresh talk smile.gif";
 
   let lines = [];
   let lineIndex = 0;
   const progressDialogue = (event) => {
-    if (!dialogueActive) {
+    if (
+      !dialogueActive ||
+      instructionsActive ||
+      !sceneViewport.contains(event.target)
+    ) {
       return;
     }
 
@@ -225,7 +385,7 @@ const beginDialogue = async () => {
       dialogueActive = false;
       dialogueLayer.hidden = true;
       sceneViewport.classList.remove("dialogue-active");
-      document.querySelector("#pbox").src = "images/New Pbox rest.png";
+      document.querySelector("#pbox").src = "images/fresh/Pbox idle.png";
       document.removeEventListener("click", progressDialogue, true);
       document.removeEventListener("keydown", blockScrollKeys, true);
       document.removeEventListener("touchmove", blockTouchScroll, true);
@@ -280,10 +440,9 @@ const beginDialogue = async () => {
       scriptText = await response.text();
     }
 
-    lines = scriptText
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
+    const letterFilename = sessionStorage.getItem(dialogueLetterStorageKey) || "";
+    sessionStorage.removeItem(dialogueLetterStorageKey);
+    lines = extractDialogueLines(scriptText, letterFilename);
     if (lines.length === 0) {
       throw new Error("The Pbox dialogue script contains no lines.");
     }
@@ -294,7 +453,7 @@ const beginDialogue = async () => {
     dialogueActive = false;
     dialogueLayer.hidden = true;
     sceneViewport.classList.remove("dialogue-active");
-    document.querySelector("#pbox").src = "images/New Pbox rest.png";
+    document.querySelector("#pbox").src = "images/fresh/Pbox idle.png";
     document.removeEventListener("click", progressDialogue, true);
     document.removeEventListener("keydown", blockScrollKeys, true);
     document.removeEventListener("touchmove", blockTouchScroll, true);
@@ -308,6 +467,10 @@ if (localStorage.getItem(dialogueStorageKey) === "true") {
 
 // Center the map initially and again when the viewport dimensions change.
 const centerScene = () => {
+  if (instructionsActive) {
+    return;
+  }
+
   sceneViewport.scrollLeft = Math.max(
     0,
     (scene.offsetWidth - sceneViewport.clientWidth) / 2
@@ -317,3 +480,26 @@ const centerScene = () => {
 window.addEventListener("resize", centerScene);
 window.addEventListener("load", centerScene);
 centerScene();
+
+// Show the instructions and pause map exploration until the overlay is dismissed.
+infoButton.addEventListener("click", () => {
+  instructionsActive = true;
+  edgePanSpeed = 0;
+  pointerWithinScene = false;
+  sceneViewport.classList.add("instructions-active");
+  for (const link of mapLetterLinks) {
+    link.classList.remove("is-hovered");
+  }
+  instructionsOverlay.hidden = false;
+  infoButton.setAttribute("aria-expanded", "true");
+  instructionsOverlay.focus({ preventScroll: true });
+});
+
+// Dismiss the instructions anywhere on the overlay and restore focus to its icon.
+instructionsOverlay.addEventListener("click", () => {
+  instructionsActive = false;
+  sceneViewport.classList.remove("instructions-active");
+  instructionsOverlay.hidden = true;
+  infoButton.setAttribute("aria-expanded", "false");
+  infoButton.focus({ preventScroll: true });
+});
