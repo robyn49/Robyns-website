@@ -195,7 +195,12 @@ if (!hitMaskContext) {
 
 // Decode each map sprite once, then retain only its downsampled alpha channel.
 const prepareMapHitMasks = async () => {
-  for (const link of mapLetterLinks) {
+  // Prepare hover targets first; the letter mask is needed only for clicks.
+  const linksByInteraction = [
+    ...mapLetterLinks.filter((link) => link.classList.contains("location-hotspot")),
+    ...mapLetterLinks.filter((link) => !link.classList.contains("location-hotspot"))
+  ];
+  for (const link of linksByInteraction) {
     const image = link.querySelector(".map-hotspot-art");
     await image.decode();
     const width = Math.ceil(image.naturalWidth / hitMaskScale);
@@ -306,9 +311,7 @@ sceneViewport.addEventListener("click", async (event) => {
 let hoverUpdateQueued = false;
 let pointerWithinScene = false;
 let latestPointerPosition;
-sceneViewport.addEventListener("mousemove", (event) => {
-  pointerWithinScene = true;
-  latestPointerPosition = { x: event.clientX, y: event.clientY };
+const queueHoverUpdate = () => {
   if (hoverUpdateQueued) {
     return;
   }
@@ -342,7 +345,7 @@ sceneViewport.addEventListener("mousemove", (event) => {
       );
     }
   });
-});
+};
 
 // Refresh hover state if the pointer arrived while alpha masks were building.
 mapHitMasksReady.then(() => {
@@ -358,9 +361,11 @@ mapHitMasksReady.then(() => {
 
 sceneViewport.addEventListener("mouseleave", () => {
   pointerWithinScene = false;
+  latestPointerPosition = null;
   for (const link of mapLetterLinks) {
     link.classList.remove("is-hovered");
   }
+  stopEdgePan();
 });
 
 // Map vertical mouse-wheel motion to horizontal scrolling across the wide artwork.
@@ -404,38 +409,58 @@ const stopEdgePan = () => {
   }
 };
 
-sceneViewport.addEventListener("mousemove", (event) => {
-  if (dialogueActive || instructionsActive) {
-    edgePanSpeed = 0;
+// Recalculate pan speed from the stationary pointer after scrolls and mouse moves.
+const updateEdgePanSpeed = (clientX) => {
+  if (dialogueActive || instructionsActive || !pointerWithinScene) {
+    stopEdgePan();
     return;
   }
 
-  const distanceFromLeft = event.clientX - sceneViewport.getBoundingClientRect().left;
-  const distanceFromRight =
-      sceneViewport.getBoundingClientRect().right - event.clientX;
+  const viewportBounds = sceneViewport.getBoundingClientRect();
+  const distanceFromLeft = clientX - viewportBounds.left;
+  const distanceFromRight = viewportBounds.right - clientX;
   const maxSpeed = 800;
 
   if (distanceFromLeft < edgePanZone) {
-      edgePanSpeed =
-        -maxSpeed * (1 - Math.max(0, distanceFromLeft) / edgePanZone);
+    edgePanSpeed =
+      -maxSpeed * (1 - Math.max(0, distanceFromLeft) / edgePanZone);
   } else if (distanceFromRight < edgePanZone) {
-      edgePanSpeed =
-        maxSpeed * (1 - Math.max(0, distanceFromRight) / edgePanZone);
+    edgePanSpeed =
+      maxSpeed * (1 - Math.max(0, distanceFromRight) / edgePanZone);
   } else {
-      edgePanSpeed = 0;
+    edgePanSpeed = 0;
   }
+
+  if (edgePanSpeed === 0) {
+    stopEdgePan();
+    return;
+  }
+
   scheduleEdgePan();
+};
+
+sceneViewport.addEventListener("mousemove", (event) => {
+  pointerWithinScene = true;
+  latestPointerPosition = { x: event.clientX, y: event.clientY };
+  queueHoverUpdate();
+  updateEdgePanSpeed(event.clientX);
 });
 
-sceneViewport.addEventListener("mouseleave", () => {
-  stopEdgePan();
+// Keep hover outlines aligned with sprites as the map scrolls under a still pointer.
+sceneViewport.addEventListener("scroll", () => {
+  if (!pointerWithinScene || !latestPointerPosition) {
+    return;
+  }
+
+  queueHoverUpdate();
+  updateEdgePanSpeed(latestPointerPosition.x);
 });
 
 // Apply edge panning in pixels per second for consistent motion at any refresh rate.
 const panAtPointerEdge = (timestamp) => {
   edgePanFrame = null;
   if (dialogueActive || instructionsActive || edgePanSpeed === 0) {
-    previousPanFrameTime = 0;
+    stopEdgePan();
     return;
   }
 
@@ -443,7 +468,7 @@ const panAtPointerEdge = (timestamp) => {
     ? Math.min(timestamp - previousPanFrameTime, 32)
     : 0;
   previousPanFrameTime = timestamp;
-  const maxScroll = scene.offsetWidth - sceneViewport.clientWidth;
+  const maxScroll = Math.max(0, scene.offsetWidth - sceneViewport.clientWidth);
   const nextScrollLeft = Math.min(
     maxScroll,
     Math.max(0, sceneViewport.scrollLeft + edgePanSpeed * elapsed / 1000)
