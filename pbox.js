@@ -9,8 +9,27 @@ const dialogueScriptCacheKey = "landingDialogueScript";
 const dialogueScriptPath = "Pbox dialogue.md";
 const specialEventReturnStorageKey = "specialEventReturn";
 const specialEventOpenedStorageKey = "specialEventOpened";
+const landingTransitionLoadingKey = "landingTransitionLoading";
 const returningToSpecialEvent =
   sessionStorage.getItem(specialEventReturnStorageKey) === "true";
+const landingAssetPaths = [
+  "images/fresh/Ham common.png",
+  "images/fresh/Single letter.png",
+  "images/fresh/Tree alone.png",
+  "images/fresh/Bush alone.png",
+  "images/fresh/Bird alone.png",
+  "images/fresh/Pbox idle.png",
+  "images/fresh/Mushroom cursor.png",
+  "images/fresh/Info.png",
+  "images/fresh/Instructions.png",
+  "images/old/Speech bubble.png",
+  "images/old/Custom mouse raster.png",
+  "animations/old/Tree outline.gif",
+  "animations/old/Bush outline.gif",
+  "animations/old/Bird outline.gif",
+  "animations/old/Pbox fresh talk smile.gif"
+];
+let landingPreloadPromise;
 
 // Only preload landing dialogue for the normal letter-reading route.
 const dialogueScriptPromise = returningToSpecialEvent
@@ -42,10 +61,32 @@ const returnLetterToStart = () => {
   letter.style.removeProperty("top");
 };
 
+// Fetch the landing artwork during the return animation without retaining decoded maps.
+const preloadLandingAssets = async () => {
+  try {
+    await Promise.all(
+      landingAssetPaths.map(async (path) => {
+        const response = await fetch(path, { priority: "low" });
+        if (!response.ok) {
+          throw new Error(`Could not preload ${path} (${response.status}).`);
+        }
+        await response.arrayBuffer();
+      })
+    );
+    return true;
+  } catch (error) {
+    console.error("Could not preload all landing-page artwork.", error);
+    return false;
+  }
+};
+
 // Play the supplied full-screen animation and return to the landing page when it ends.
 const playReturnAnimation = async () => {
   isReturning = true;
   returnAnimation.hidden = false;
+  if (!returningToSpecialEvent) {
+    landingPreloadPromise = preloadLandingAssets();
+  }
 
   try {
     await returnAnimation.play();
@@ -153,6 +194,14 @@ returnAnimation.addEventListener("ended", async () => {
     localStorage.removeItem(dialogueStorageKey);
     window.location.replace("special.html");
     return;
+  }
+
+  const landingAssetsReady = await Promise.race([
+    landingPreloadPromise,
+    new Promise((resolve) => window.setTimeout(() => resolve(false), 120))
+  ]);
+  if (!landingAssetsReady) {
+    sessionStorage.setItem(landingTransitionLoadingKey, "true");
   }
 
   await dialogueScriptPromise;

@@ -3,11 +3,13 @@ const scene = document.querySelector("#scene");
 const mapLetterLinks = Array.from(document.querySelectorAll(".map-letter-link"));
 const dialogueLayer = document.querySelector("#dialogue-layer");
 const dialogueText = document.querySelector("#dialogue-text");
-// A small canvas checks whether a clicked point is opaque in each overlay.
-const mapHitCanvas = document.createElement("canvas");
-mapHitCanvas.width = 5;
-mapHitCanvas.height = 5;
-const mapHitContext = mapHitCanvas.getContext("2d", { willReadFrequently: true });
+// A reduced alpha mask makes repeated pointer hit-tests inexpensive.
+const hitMaskCanvas = document.createElement("canvas");
+const hitMaskContext = hitMaskCanvas.getContext("2d", {
+  willReadFrequently: true
+});
+const hitMaskScale = 4;
+const mapHitMasks = new Map();
 const assignmentStorageKey = "landingMapLetterAssignments";
 const interactedStorageKey = "landingMapInteractedLetters";
 const dialogueStorageKey = "landingDialoguePending";
@@ -74,8 +76,43 @@ const extractDialogueLines = (scriptText, letterFilename) => {
     .filter(Boolean);
 };
 
-// Start the looping ambience and retry on the next user gesture if autoplay is blocked.
-const startLandingAmbience = () => {
+let landingAudioContext = null;
+let audioBoostUnavailableLogged = false;
+
+// Start the ambience and route it through a level boost on the first gesture.
+const startLandingAmbience = (event) => {
+  const isUserGesture =
+    event &&
+    ["pointerdown", "keydown", "touchstart"].includes(event.type);
+  if (isUserGesture && !landingAudioContext && window.AudioContext) {
+    landingAudioContext = new AudioContext();
+    const source = landingAudioContext.createMediaElementSource(landingAmbience);
+    const gain = landingAudioContext.createGain();
+    const compressor = landingAudioContext.createDynamicsCompressor();
+    gain.gain.value = 1.5;
+    compressor.threshold.value = -3;
+    compressor.knee.value = 0;
+    compressor.ratio.value = 8;
+    compressor.attack.value = 0.003;
+    compressor.release.value = 0.25;
+    source.connect(gain);
+    gain.connect(compressor);
+    compressor.connect(landingAudioContext.destination);
+  } else if (isUserGesture && !window.AudioContext && !audioBoostUnavailableLogged) {
+    audioBoostUnavailableLogged = true;
+    console.warn("Web Audio is unavailable; the ambience will use its standard volume.");
+  }
+
+  if (
+    isUserGesture &&
+    landingAudioContext &&
+    landingAudioContext.state === "suspended"
+  ) {
+    landingAudioContext.resume().catch((error) => {
+      console.error("Could not resume the landing audio boost.", error);
+    });
+  }
+
   if (!landingAmbience.paused) {
     return;
   }
@@ -93,7 +130,7 @@ const startLandingAmbience = () => {
   }
 };
 
-landingAmbience.volume = 0.35;
+landingAmbience.volume = 0.45;
 startLandingAmbience();
 document.addEventListener("pointerdown", startLandingAmbience);
 document.addEventListener("keydown", startLandingAmbience);
@@ -152,12 +189,42 @@ for (const link of mapLetterLinks) {
   }
 }
 
-if (!mapHitContext) {
-  throw new Error("Could not create the map-letter hit-test canvas.");
+if (!hitMaskContext) {
+  throw new Error("Could not create the map-letter alpha-mask canvas.");
 }
 
-// Check the source pixel so transparent parts of full-map overlays stay inert.
-const isOpaqueAtPointer = (image, clientX, clientY) => {
+// Decode each map sprite once, then retain only its downsampled alpha channel.
+const prepareMapHitMasks = async () => {
+  for (const link of mapLetterLinks) {
+    const image = link.querySelector(".map-hotspot-art");
+    await image.decode();
+    const width = Math.ceil(image.naturalWidth / hitMaskScale);
+    const height = Math.ceil(image.naturalHeight / hitMaskScale);
+    hitMaskCanvas.width = width;
+    hitMaskCanvas.height = height;
+    hitMaskContext.clearRect(0, 0, width, height);
+    hitMaskContext.drawImage(image, 0, 0, width, height);
+    const pixels = hitMaskContext.getImageData(0, 0, width, height).data;
+    const alpha = new Uint8Array(width * height);
+    for (let pixel = 0, alphaIndex = 3; pixel < alpha.length; pixel += 1, alphaIndex += 4) {
+      alpha[pixel] = pixels[alphaIndex];
+    }
+
+    mapHitMasks.set(link, { alpha, width, height });
+  }
+};
+
+const mapHitMasksReady = prepareMapHitMasks().catch((error) => {
+  console.error("Could not prepare the map-letter hit masks.", error);
+});
+
+// Use the cached alpha mask so transparent parts of each sprite remain inert.
+const isOpaqueAtPointer = (link, image, clientX, clientY) => {
+  const mask = mapHitMasks.get(link);
+  if (!mask || !image.naturalWidth || !image.naturalHeight) {
+    return false;
+  }
+
   const imageBounds = image.getBoundingClientRect();
   const x = Math.floor(
     ((clientX - imageBounds.left) / imageBounds.width) * image.naturalWidth
@@ -169,35 +236,21 @@ const isOpaqueAtPointer = (image, clientX, clientY) => {
     return false;
   }
 
-  mapHitContext.clearRect(0, 0, 5, 5);
-  for (let offsetY = -2; offsetY <= 2; offsetY += 1) {
-    for (let offsetX = -2; offsetX <= 2; offsetX += 1) {
-      const sampleX = x + offsetX;
-      const sampleY = y + offsetY;
+  const maskX = Math.floor((x / image.naturalWidth) * mask.width);
+  const maskY = Math.floor((y / image.naturalHeight) * mask.height);
+  for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
+    for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
+      const sampleX = maskX + offsetX;
+      const sampleY = maskY + offsetY;
       if (
         sampleX >= 0 &&
         sampleY >= 0 &&
-        sampleX < image.naturalWidth &&
-        sampleY < image.naturalHeight
+        sampleX < mask.width &&
+        sampleY < mask.height &&
+        mask.alpha[sampleY * mask.width + sampleX] > 0
       ) {
-        mapHitContext.drawImage(
-          image,
-          sampleX,
-          sampleY,
-          1,
-          1,
-          offsetX + 2,
-          offsetY + 2,
-          1,
-          1
-        );
+        return true;
       }
-    }
-  }
-  const sampledPixels = mapHitContext.getImageData(0, 0, 5, 5).data;
-  for (let alphaIndex = 3; alphaIndex < sampledPixels.length; alphaIndex += 4) {
-    if (sampledPixels[alphaIndex] > 0) {
-      return true;
     }
   }
   return false;
@@ -221,10 +274,11 @@ sceneViewport.addEventListener("click", async (event) => {
     return;
   }
 
+  stopEdgePan();
+  await mapHitMasksReady;
   for (const link of mapLetterLinks) {
     const image = link.querySelector(".map-hotspot-art");
-    await image.decode();
-    if (isOpaqueAtPointer(image, event.clientX, event.clientY)) {
+    if (isOpaqueAtPointer(link, image, event.clientX, event.clientY)) {
       if (!link.dataset.location) {
         let interactedLetters = [];
         try {
@@ -279,10 +333,27 @@ sceneViewport.addEventListener("mousemove", (event) => {
         "is-hovered",
         image.complete &&
           image.naturalWidth > 0 &&
-          isOpaqueAtPointer(image, latestPointerPosition.x, latestPointerPosition.y)
+          isOpaqueAtPointer(
+            link,
+            image,
+            latestPointerPosition.x,
+            latestPointerPosition.y
+          )
       );
     }
   });
+});
+
+// Refresh hover state if the pointer arrived while alpha masks were building.
+mapHitMasksReady.then(() => {
+  if (pointerWithinScene && latestPointerPosition) {
+    sceneViewport.dispatchEvent(
+      new MouseEvent("mousemove", {
+        clientX: latestPointerPosition.x,
+        clientY: latestPointerPosition.y
+      })
+    );
+  }
 });
 
 sceneViewport.addEventListener("mouseleave", () => {
@@ -299,7 +370,7 @@ sceneViewport.addEventListener("wheel", (event) => {
     return;
   }
 
-  const maxScroll = scene.offsetWidth - sceneViewport.clientWidth;
+  const maxScroll = Math.max(0, scene.offsetWidth - sceneViewport.clientWidth);
   if (maxScroll <= 0) {
     return;
   }
@@ -314,6 +385,24 @@ sceneViewport.addEventListener("wheel", (event) => {
 // Automatically pan the map when the pointer moves close to either viewport edge.
 const edgePanZone = 96;
 let edgePanSpeed = 0;
+let edgePanFrame = null;
+let previousPanFrameTime = 0;
+
+// Schedule edge-pan work only while the pointer requests movement.
+const scheduleEdgePan = () => {
+  if (edgePanFrame === null && edgePanSpeed !== 0) {
+    edgePanFrame = window.requestAnimationFrame(panAtPointerEdge);
+  }
+};
+
+const stopEdgePan = () => {
+  edgePanSpeed = 0;
+  previousPanFrameTime = 0;
+  if (edgePanFrame !== null) {
+    window.cancelAnimationFrame(edgePanFrame);
+    edgePanFrame = null;
+  }
+};
 
 sceneViewport.addEventListener("mousemove", (event) => {
   if (dialogueActive || instructionsActive) {
@@ -324,7 +413,7 @@ sceneViewport.addEventListener("mousemove", (event) => {
   const distanceFromLeft = event.clientX - sceneViewport.getBoundingClientRect().left;
   const distanceFromRight =
       sceneViewport.getBoundingClientRect().right - event.clientX;
-  const maxSpeed = 18;
+  const maxSpeed = 800;
 
   if (distanceFromLeft < edgePanZone) {
       edgePanSpeed =
@@ -335,30 +424,44 @@ sceneViewport.addEventListener("mousemove", (event) => {
   } else {
       edgePanSpeed = 0;
   }
+  scheduleEdgePan();
 });
 
 sceneViewport.addEventListener("mouseleave", () => {
-  edgePanSpeed = 0;
+  stopEdgePan();
 });
 
-// Run edge panning continuously so movement remains smooth.
-const panAtPointerEdge = () => {
-  if (!dialogueActive && !instructionsActive && edgePanSpeed !== 0) {
-      const maxScroll = scene.offsetWidth - sceneViewport.clientWidth;
-      sceneViewport.scrollLeft = Math.min(
-        maxScroll,
-        Math.max(0, sceneViewport.scrollLeft + edgePanSpeed)
-      );
+// Apply edge panning in pixels per second for consistent motion at any refresh rate.
+const panAtPointerEdge = (timestamp) => {
+  edgePanFrame = null;
+  if (dialogueActive || instructionsActive || edgePanSpeed === 0) {
+    previousPanFrameTime = 0;
+    return;
   }
-  window.requestAnimationFrame(panAtPointerEdge);
-};
 
-window.requestAnimationFrame(panAtPointerEdge);
+  const elapsed = previousPanFrameTime
+    ? Math.min(timestamp - previousPanFrameTime, 32)
+    : 0;
+  previousPanFrameTime = timestamp;
+  const maxScroll = scene.offsetWidth - sceneViewport.clientWidth;
+  const nextScrollLeft = Math.min(
+    maxScroll,
+    Math.max(0, sceneViewport.scrollLeft + edgePanSpeed * elapsed / 1000)
+  );
+  sceneViewport.scrollLeft = nextScrollLeft;
+  if (nextScrollLeft === 0 || nextScrollLeft === maxScroll) {
+    stopEdgePan();
+    return;
+  }
+
+  scheduleEdgePan();
+};
 
 // Load the supplied dialogue after the return animation completes, then pause
 // map scrolling until the user has dismissed every line.
 const beginDialogue = async () => {
   dialogueActive = true;
+  stopEdgePan();
   sceneViewport.classList.add("dialogue-active");
   dialogueLayer.hidden = false;
   document.querySelector("#pbox").src = "animations/old/Pbox fresh talk smile.gif";
@@ -484,7 +587,7 @@ centerScene();
 // Show the instructions and pause map exploration until the overlay is dismissed.
 infoButton.addEventListener("click", () => {
   instructionsActive = true;
-  edgePanSpeed = 0;
+  stopEdgePan();
   pointerWithinScene = false;
   sceneViewport.classList.add("instructions-active");
   for (const link of mapLetterLinks) {

@@ -3,6 +3,10 @@ const loadingScreen = document.createElement("div");
 loadingScreen.id = "loading-screen";
 loadingScreen.hidden = true;
 loadingScreen.setAttribute("aria-hidden", "true");
+const transitionLoadingKey = "landingTransitionLoading";
+const showTransitionLoading =
+  sessionStorage.getItem(transitionLoadingKey) === "true";
+sessionStorage.removeItem(transitionLoadingKey);
 
 const loadingText = document.createElement("img");
 loadingText.id = "loading-screen-text";
@@ -145,7 +149,10 @@ const markPageReady = () => {
   }
 };
 
-showTimer = window.setTimeout(showLoadingScreen, loadingDelayMs);
+showTimer = window.setTimeout(
+  showLoadingScreen,
+  showTransitionLoading ? 0 : loadingDelayMs
+);
 if (document.readyState === "complete") {
   markPageReady();
 } else {
